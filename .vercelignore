@@ -9,3 +9,6 @@ node_modules
 dist
 build
 coverage
+
+# Isolated routing regression builds
+.next-test-runs/

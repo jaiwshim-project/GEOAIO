@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:blog": "node --test tests/blog-routing.test.mjs",
+    "test:blog:production": "node scripts/test-blog-routing-production.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.74.0",

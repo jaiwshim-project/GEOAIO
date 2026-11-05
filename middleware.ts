@@ -20,6 +20,22 @@ function isProtected(pathname: string): boolean {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Reject malformed escapes before Next.js decodes dynamic route parameters.
+  // Keep valid public paths below free of session work so ISR remains enabled.
+  try {
+    const decodedPathname = decodeURIComponent(pathname);
+    // ISR routes can decode the path again while resolving cached parameters.
+    if (pathname.startsWith('/blog/')) decodeURIComponent(decodedPathname);
+  } catch {
+    return new NextResponse('Bad Request', {
+      status: 400,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+      },
+    });
+  }
+
   if (pathname === '/report.html') {
     return new NextResponse(null, { status: 404 });
   }
@@ -54,6 +70,8 @@ export const config = {
   // 공개 페이지(인증 불필요)는 매처 차원에서 제외 — supabase.auth.getUser() 호출 제거로
   // 페이지 전환 속도 200~500ms 단축 + ISR 캐시 응답 가능 (public Cache-Control).
   matcher: [
+    // Check blog IDs even when they look like static image filenames.
+    '/blog/:path*',
     '/((?!_next/static|_next/image|favicon.ico|blog|sitemap|robots\\.txt|landing|introduction|manual|pricing|community|resources|make-guide|make-integration|proposal|images|_next/data|.*\\.(?:svg|png|jpg|jpeg|gif|webp|css|js|woff2?|ttf|ico|map)$).*)',
   ],
 };
