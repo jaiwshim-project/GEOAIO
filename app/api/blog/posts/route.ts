@@ -179,7 +179,7 @@ export async function POST(request: NextRequest) {
       .select('id');
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: error.message }, { status: error.code === '23505' ? 409 : 500 });
     }
 
     // CEP 자동 측정 큐 등록 (fire-and-forget — 응답을 막지 않음)

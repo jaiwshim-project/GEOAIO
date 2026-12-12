@@ -548,7 +548,7 @@ export async function saveBlogPostsBatch(posts: {
     .from('blog_articles')
     .insert(rows)
     .select('id');
-  if (error) throw error;
+  if (error) throw new Error(error.message);
   const ids = (data || []).map(row => row.id);
   // CEP 자동 측정 큐 등록 (fire-and-forget, 각 글마다)
   posts.forEach((post, idx) => {
