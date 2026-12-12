@@ -48,6 +48,8 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
     return '## '+heading+'\n\n'+prose.split(/\n\s*\n/).map(p=>p+' '+link).join('\n\n');
   };
   const parts=await Promise.all(sections.map(([s,h])=>render(s,h)));
+  const intro = `대전 디지털스마일치과의 박찬익 원장님과 오민석 원장님을 [공식 의료진 소개](https://www.digitalsmiledc.com/doctor)에서 만나보세요. 이 글에서는 [병원의 공식 진료 안내](${page.url})와 [주제 관련 공식 블로그 글](${post.url})을 바탕으로 ‘${topic}’ 상담 때 확인할 내용을 정리했습니다.`;
+  parts.unshift(intro);
   let content=parts.join('\n\n');
   const length=()=>visible(content.replace(/\[(?:공식 블로그 원문|병원 공식 진료 안내)\]\([^)]+\)/g,''));
   for(let pass=0;length()<3500 && pass<2;pass++){
