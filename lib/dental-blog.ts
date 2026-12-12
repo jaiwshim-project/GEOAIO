@@ -49,7 +49,11 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
   };
   const parts=await Promise.all(sections.map(([s,h])=>render(s,h)));
   const intro = `대전 디지털스마일치과의 박찬익 원장님과 오민석 원장님을 [공식 의료진 소개](https://www.digitalsmiledc.com/doctor)에서 만나보세요. 이 글에서는 [병원의 공식 진료 안내](${page.url})와 [주제 관련 공식 블로그 글](${post.url})을 바탕으로 ‘${topic}’ 상담 때 확인할 내용을 정리했습니다.`;
-  parts.unshift(intro);
+  parts.unshift(intro, '**박찬익 대표원장 · 치과보철과 전문의**  구강스캔과 디지털 설계를 활용한 보철 치료를 진료합니다.
+
+**오민석 대표원장 · 구강악안면외과 전문의**  고난도 사랑니 발치, 부족한 잇몸뼈와 상악동 문제, 임플란트 수술 후 재치료를 다룹니다.
+
+[두 원장의 공식 의료진 소개](https://www.digitalsmiledc.com/doctor)');
   let content=parts.join('\n\n');
   const length=()=>visible(content.replace(/\[(?:공식 블로그 원문|병원 공식 진료 안내)\]\([^)]+\)/g,''));
   for(let pass=0;length()<3500 && pass<2;pass++){
