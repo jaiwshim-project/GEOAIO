@@ -1,4 +1,4 @@
-import { officialComparison } from '@/lib/official-comparison';
+import { dentalBlog, writeDentalBlog } from '@/lib/dental-blog';
 import { medicalEditorialGuidance } from '@/lib/medical-editorial-guidance';
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI, Type } from '@google/genai';
@@ -401,7 +401,7 @@ export async function POST(request: NextRequest) {
       return withCors(NextResponse.json({ error: '콘텐츠 유형을 선택해주세요.' }, { status: 400 }));
     }
 
-    const sourced = officialComparison(body);
+
 
 
     // 기본: Gemini Flash. body.provider === 'claude' 또는 X-API-Provider: claude 또는
@@ -427,6 +427,21 @@ export async function POST(request: NextRequest) {
       ));
     }
 
+    if (dentalBlog(body.company_name, body.category)) {
+      const write = async (prompt: string) => {
+        if (useClaude) {
+          const result = await new Anthropic({ apiKey: claudeKey! }).messages.create({
+            model: CLAUDE_HAIKU, max_tokens: 4200, messages: [{ role: 'user', content: prompt }],
+          });
+          return result.content.flatMap(part => part.type === 'text' ? [part.text] : []).join('');
+        }
+        const result = await new GoogleGenAI({ apiKey: geminiKey! }).models.generateContent({
+          model: 'gemini-2.5-flash', contents: prompt,
+        });
+        return result.text || '';
+      };
+      return withCors(NextResponse.json(await writeDentalBlog(body.topic, body.tone || '', write)));
+    }
     const categoryLabel = CATEGORY_LABELS[body.category] || body.category;
     const toneDesc = body.tone || '전문적이고 신뢰감 있는';
     const toneGuide = TONE_GUIDE[toneDesc] || '';
@@ -724,9 +739,7 @@ ${companyInfo ? `- 업체 정보(${[body.company_name, body.representative_name,
 
     // 호출 분기: useClaude=true면 Claude Haiku 4.5, 기본은 Gemini Flash.
     let text = '';
-    if (sourced) {
-      text = JSON.stringify(sourced);
-    } else if (useClaude) {
+    if (useClaude) {
       try {
         console.log('[API] Claude Haiku 4.5 폴백 호출', seriesRole === 'spoke' ? `(spoke·${seriesIntent})` : '');
         const client = new Anthropic({ apiKey: claudeKey! });
@@ -829,9 +842,7 @@ ${companyInfo ? `- 업체 정보(${[body.company_name, body.representative_name,
     // 후처리: 마지막 해시태그 직전에 프로젝트 홈페이지·블로그 링크 자동 삽입
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const linkInfo = body as any;
-    if (sourced) {
-      parsed = sourced;
-    } else if (/치과|병원|의원|의료|진료|치료|라미네이트|임플란트|dental|clinic|medical/i.test(
+    if (/치과|병원|의원|의료|진료|치료|라미네이트|임플란트|dental|clinic|medical/i.test(
       [body.topic, body.company_name, body.category, body.subKeyword].join(' ')
     )) {
       const evidence = JSON.stringify({ companyInfo, ragContent, caseStudy });
