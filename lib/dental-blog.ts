@@ -65,7 +65,7 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
     const links = new Map([[base.url, base.url.includes('bmode=view') ? '공식 블로그 원문' : '병원 공식 진료 안내']]);
     const compact = paragraph.replace(/\s/g, '');
     for (const blog of [false, true]) {
-      const options = candidates.filter(item => item.blog === blog && (!blog || (isCase(item.title) && procedureMatch(item.title,topic) && procedureMatch(item.title,paragraph))))
+      const options = candidates.filter(item => item.blog === blog && procedures.every(rule => !rule.test(compactText(item.title)) || rule.test(compactText(topic))) && (!blog || (isCase(item.title) && procedureMatch(item.title,topic) && procedureMatch(item.title,paragraph))))
         .map(item => {
           const matches = item.terms.filter(term => compact.includes(term));
           const exact = compact.includes(item.title.replace(/\s/g, ''));
