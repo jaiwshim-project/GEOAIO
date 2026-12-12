@@ -10,6 +10,14 @@ export function dentalBlog(company:string | undefined, category:string) {
 function visible(text:string) {
   return text.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/<[^>]*>|[\s#*|]/g,'').length;
 }
+// Use clinical terms only: anatomy, scans and the word "patient" cannot establish a case match.
+const procedures = [/라미네이트|비니어/, /임플란트|식립|즉시로딩/, /틀니|의치|오버덴처/, /크라운/, /상악동거상/, /골이식|뼈이식/, /재신경치료/, /신경치료|근관치료/, /미백/, /교정/, /발치/, /레진/, /치은연장/, /치주치료/, /전악수복/, /턱관절치료/];
+const compactText = (value:string) => value.replace(/\s/g,'');
+function procedureMatch(title:string, context:string) {
+  const tags = procedures.filter(rule => rule.test(compactText(title)));
+  return tags.length > 0 && tags.every(rule => rule.test(compactText(context)));
+}
+const isCase = (title:string) => /증례|재제작|(?:치료|수술)\s*사례/.test(title);
 export async function writeDentalBlog(topic:string, tone:string, write:Write) {
   const words=(topic.toLowerCase().match(/[가-힣a-z0-9]+/g)||[]).map(w=>w.replace(/(?:에서는|에서|으로|과|와|은|는|을|를)$/,'')).filter(w=>w.length>1&&!['대전','치과','비교','디지털스마일치과'].includes(w));
   const unique=new Map<string,{title:string;url:string}>();
@@ -24,15 +32,17 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
   const score=(s:{title:string})=>words.reduce((n,w)=>n+(s.title.includes(w)?w.length:0),0);
   const ranked=[...unique.values()].filter(x=>score(x)>0).sort((a,b)=>score(b)-score(a));
   const pick=async(blog:boolean)=>{
-    for(const item of ranked.filter(x=>x.url.includes('bmode=view')===blog).slice(0,4)){
+    for(const item of ranked.filter(x=>x.url.includes('bmode=view')===blog && (!blog || !isCase(x.title) || procedureMatch(x.title,topic))).slice(0,4)){
       try { return await readSource(item) as Source; } catch {
         const saved=catalog.find(x=>x.url===item.url);
         if(saved)return saved;
       }
     }
-    throw Error('관련 공식 진료 안내와 블로그 본문을 모두 확인할 수 없습니다.');
+    return null;
   };
-  const [page,post]=await Promise.all([pick(false),pick(true)]);
+  const [page,blogSource]=await Promise.all([pick(false),pick(true)]);
+  if(!page) throw Error('관련 진료 안내를 확인할 수 없습니다.');
+  const post = blogSource || page;
   const sections=[
     [page,'상담 전 환자의 고민과 확인할 기본 개념'],
     [page,'치과가 공개한 진료 기준과 선택 과정'],
@@ -50,10 +60,11 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
     return { ...item, blog, title, terms };
   });
   function paragraphLinks(paragraph: string, source: Source) {
-    const links = new Map([[source.url, source.url.includes('bmode=view') ? '공식 블로그 원문' : '병원 공식 진료 안내']]);
+    const base = source.url.includes('bmode=view') && isCase(source.title) && !procedureMatch(source.title,paragraph) ? page : source;
+    const links = new Map([[base.url, base.url.includes('bmode=view') ? '공식 블로그 원문' : '병원 공식 진료 안내']]);
     const compact = paragraph.replace(/\s/g, '');
     for (const blog of [false, true]) {
-      const options = candidates.filter(item => item.blog === blog && (!blog || /증례|재제작|치료 사례|수술 사례/.test(item.title)))
+      const options = candidates.filter(item => item.blog === blog && (!blog || (isCase(item.title) && procedureMatch(item.title,topic) && procedureMatch(item.title,paragraph))))
         .map(item => {
           const matches = item.terms.filter(term => compact.includes(term));
           const exact = compact.includes(item.title.replace(/\s/g, ''));
@@ -75,7 +86,7 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
     return '## '+heading+'\n\n'+prose.split(/\n\s*\n/).map(p=>p+' '+paragraphLinks(p,source)).join('\n\n');
   };
   const parts=await Promise.all(sections.map(([s,h])=>render(s,h)));
-  const intro = `대전 디지털스마일치과의 박찬익 원장님과 오민석 원장님을 [공식 의료진 소개](https://www.digitalsmiledc.com/doctor)에서 만나보세요. 이 글에서는 [병원의 공식 진료 안내](${page.url})와 [주제 관련 공식 블로그 글](${post.url})을 바탕으로 ‘${topic}’ 상담 때 확인할 내용을 정리했습니다.`;
+  const intro = `대전 디지털스마일치과의 박찬익 원장님과 오민석 원장님을 [공식 의료진 소개](https://www.digitalsmiledc.com/doctor)에서 만나보세요. 이 글에서는 [병원의 공식 진료 안내](${page.url})${blogSource ? `와 [주제 관련 공식 블로그 글](${blogSource.url})` : ''}을 바탕으로 ‘${topic}’ 상담 때 확인할 내용을 정리했습니다.`;
   parts.unshift(intro, `**박찬익 대표원장 · 치과보철과 전문의**  구강스캔과 디지털 설계를 활용한 보철 치료를 진료합니다.
 
 **오민석 대표원장 · 구강악안면외과 전문의**  고난도 사랑니 발치, 부족한 잇몸뼈와 상악동 문제, 임플란트 수술 후 재치료를 다룹니다.
