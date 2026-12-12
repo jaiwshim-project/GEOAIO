@@ -1,3 +1,4 @@
+import { blogArticleRow } from '@/lib/blog-article-row';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
@@ -170,20 +171,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const rows = items.map((item: Record<string, unknown>) => ({
-      title: item.title as string,
-      content: item.content as string,
-      summary: (item.summary as string) || '',
-      // category는 위에서 검증됨 — 폴백 'geo-aio' 제거 (잘못된 폴백을 방지)
-      category: (item.category as string).trim(),
-      tag: (item.tag as string) || '',
-      hashtags: (item.hashtags as string[]) || [],
-      metadata: (item.metadata as Record<string, unknown>) || {},
-      target_keyword: (item.targetKeyword as string) || '',
-      history_id: (item.historyId as string) || '',
-      published: true,
-      user_id: item.userId as string || null,
-    }));
+    const rows = items.map(item => blogArticleRow({ ...item, title: item.title as string, content: item.content as string, category: (item.category as string).trim() }));
 
     const { data, error } = await getSupabase()
       .from('blog_articles')

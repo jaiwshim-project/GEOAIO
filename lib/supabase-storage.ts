@@ -1,3 +1,4 @@
+import { blogArticleRow } from './blog-article-row';
 import { createClient } from './supabase-client';
 import type { HistoryItem, RevisionItem, ContentCategory, GenerateResponse } from './types';
 
@@ -499,23 +500,7 @@ export async function saveBlogPost(post: {
     const validCategory0 = assertValidCategory(post.category, 'saveBlogPost');
     // Fuzzy 자동 보정 — 비슷한 기존 카테고리 있으면 그것 재사용
     const validCategory = await autoCorrectCategory(validCategory0);
-    const meta = JSON.stringify({
-      tag: post.tag || '',
-      summary: post.summary || '',
-      targetKeyword: post.targetKeyword || '',
-      historyId: post.historyId || '',
-      metadata: post.metadata || {},
-    });
-    const insertData = {
-      title: post.title,
-      content: post.content,
-      category: validCategory,
-      tags: post.hashtags || [],
-      author: meta,
-      metadata: post.metadata || {},
-      master_id: post.masterId || null,
-    };
-    console.log('saveBlogPost inserting:', insertData);
+    const insertData = blogArticleRow({ ...post, category: validCategory });
     const { data, error } = await getSupabase()
       .from('blog_articles')
       .insert(insertData)
@@ -558,21 +543,7 @@ export async function saveBlogPostsBatch(posts: {
   if (correctedCategory !== posts[0].category.trim()) {
     console.log(`[saveBlogPostsBatch] 카테고리 보정: "${posts[0].category.trim()}" → "${correctedCategory}"`);
   }
-  const rows = posts.map(post => ({
-    title: post.title,
-    content: post.content,
-    category: correctedCategory,
-    tags: post.hashtags || [],
-    author: JSON.stringify({
-      tag: post.tag || '',
-      summary: post.summary || '',
-      targetKeyword: post.targetKeyword || '',
-      historyId: post.historyId || '',
-      metadata: post.metadata || {},
-    }),
-    metadata: post.metadata || {},
-    master_id: post.masterId || null,
-  }));
+  const rows = posts.map(post => blogArticleRow({ ...post, category: correctedCategory }));
   const { data, error } = await getSupabase()
     .from('blog_articles')
     .insert(rows)
