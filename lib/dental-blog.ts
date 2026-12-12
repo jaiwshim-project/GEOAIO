@@ -42,7 +42,8 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
   };
   const [page,blogSource]=await Promise.all([pick(false),pick(true)]);
   if(!page) throw Error('관련 진료 안내를 확인할 수 없습니다.');
-  const post = blogSource || page;
+  const treatmentPage: Source = page;
+  const post = blogSource || treatmentPage;
   const sections=[
     [page,'상담 전 환자의 고민과 확인할 기본 개념'],
     [page,'치과가 공개한 진료 기준과 선택 과정'],
@@ -60,7 +61,7 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
     return { ...item, blog, title, terms };
   });
   function paragraphLinks(paragraph: string, source: Source) {
-    const base = source.url.includes('bmode=view') && isCase(source.title) && !procedureMatch(source.title,paragraph) ? page : source;
+    const base = source.url.includes('bmode=view') && isCase(source.title) && !procedureMatch(source.title,paragraph) ? treatmentPage : source;
     const links = new Map([[base.url, base.url.includes('bmode=view') ? '공식 블로그 원문' : '병원 공식 진료 안내']]);
     const compact = paragraph.replace(/\s/g, '');
     for (const blog of [false, true]) {
