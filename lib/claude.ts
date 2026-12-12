@@ -1,3 +1,4 @@
+import { medicalEditorialGuidance } from '@/lib/medical-editorial-guidance';
 import Anthropic from '@anthropic-ai/sdk';
 import type { AnalysisRequest, AnalysisResponse, OptimizeRequest, OptimizeResponse, GenerateRequest, GenerateResponse } from './types';
 
@@ -209,7 +210,7 @@ ${request.originalContent}
   const message = await getClient(apiKey).messages.create({
     model: 'claude-haiku-4-5-20251001',
     max_tokens: 8192,
-    system: OPTIMIZE_SYSTEM_PROMPT,
+    system: OPTIMIZE_SYSTEM_PROMPT + medicalEditorialGuidance,
     messages: [{ role: 'user', content: userMessage }],
   });
 
@@ -293,7 +294,7 @@ GEO/AIO에 최적화된 고품질 콘텐츠를 마크다운 형식으로 작성�
   const message = await getClient(apiKey).messages.create({
     model: 'claude-haiku-4-5-20251001',
     max_tokens: 16384,
-    system: GENERATE_SYSTEM_PROMPT,
+    system: GENERATE_SYSTEM_PROMPT + medicalEditorialGuidance,
     messages: [{ role: 'user', content: userMessage }],
   });
 
