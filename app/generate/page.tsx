@@ -3266,7 +3266,7 @@ export default function GeneratePage() {
             {selectedCategory === 'blog' && /디지털스[마미]일치과/.test((selectedProject?.company_name || selectedProject?.name || businessInfo.companyName || '').replace(/\s/g, '')) ? (
                       <section className="mb-4 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
                         <h3 className="font-bold">디지털스마일치과 월간 15편</h3>
-                        <p className="my-2 text-sm">매달 같은 15개 진료 주제를 한 가지 유형으로 작성합니다. 8개월 동안 총 120편입니다.</p>
+                        <p className="my-2 text-sm">매달 같은 15개 진료 주제를 한 가지 유형으로 작성합니다. 12개월 동안 총 180편입니다.</p>
                         
                         <h4 className="mt-4 font-semibold">저장된 진료 주제 15개</h4><ol className="my-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{clinicTopics.map((name,i) => <li key={name} className="rounded-md bg-white p-2">{i+1}. {name}</li>)}</ol><fieldset disabled={isGenerating}><legend className="font-semibold">이번 달 글 유형 선택</legend><div className="my-3 grid grid-cols-2 gap-2 md:grid-cols-4">
                           {monthlyFormats.map((name,i) => <label key={name} className={planMonth === i+1 ? 'rounded border border-indigo-700 bg-white p-2 font-bold' : 'rounded border bg-white p-2'}><input type="radio" name="clinic-format" checked={planMonth === i+1} onChange={()=>setPlanMonth(i+1)} /> {i+1}개월차 · {name}</label>)}
