@@ -1,3 +1,5 @@
+import { dentalLengthError } from './dental-length';
+
 type ArticleInput = {
   title: string;
   content: string;
@@ -13,6 +15,8 @@ type ArticleInput = {
 };
 
 export function blogArticleRow(post: ArticleInput) {
+  const error = dentalLengthError(post.category, post.tag || '', post.title, post.content);
+  if (error) throw new Error(error);
   const metadata = post.metadata || {};
   return {
     title: post.title,
