@@ -1614,7 +1614,7 @@ export default function GeneratePage() {
       };
       try {
         const supplementResults = await Promise.all(
-          supplementIntents.map(intent => generateSupplement(intent))
+          (monthly ? [] : supplementIntents).map(intent => generateSupplement(intent))
         );
         const validSupplements = supplementResults.filter(
           (s): s is { file_name: string; content: string } => s !== null

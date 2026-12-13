@@ -127,10 +127,16 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
     return article;
   }
   const draft = await write(brief);
-  const review = `다음 초고를 근거 자료와 대조하여 최종 편집한다. 같은 결론을 표현만 바꿔 되풀이한 단락은 합치고, 출처가 뒷받침하지 않는 숫자와 경험은 표·FAQ·결론에서도 삭제한다. 길이 보충 금지. 요약과 본문의 역할을 구분한다. 출처 번호를 보존한다. 결과는 지정된 JSON만.\n${brief}\n초고:\n${draft}`;
+  const review = `다음 초고를 근거 자료와 대조하여 최종 편집한다. 같은 결론을 표현만 바꿔 되풀이한 단락은 합치고, 출처가 뒷받침하지 않는 숫자와 경험은 표·FAQ·결론에서도 삭제한다. 반복으로 분량을 늘리지 않는다. 본문 블록만으로 최소 분량을 충족하고 FAQ와 제목은 분량 계산에서 제외한다. 요약과 본문의 역할을 구분한다. 출처 번호를 보존한다. 결과는 지정된 JSON만.\n${brief}\n초고:\n${draft}`;
   let article;
-  try { article=parse(await write(review)); }
-  catch(error) { article=parse(await write(review+'\n검증 보완: '+String(error))); }
+  const reviewed = await write(review);
+  try { article = parse(reviewed); }
+  catch (error) {
+    const correction = String(error);
+    const target = Math.round((minimum + maximum) / 2);
+    article = parse(await write(brief + '\n수정할 검수본:\n' + reviewed +
+      '\n검증 결과: ' + correction + '\n검수본의 근거와 FAQ를 유지하고 오류를 수정한다. 분량 부족 시 공식 자료의 검사 목적, 판단 기준, 단계별 차이 중 아직 다루지 않은 내용을 설명한다. blocks의 text 합계만 공백 제외 약 ' + target + '자로 작성한다. 전체 JSON을 반환한다.'));
+  }
   const doctor='https://www.digitalsmiledc.com/doctor';
   const parts=article.blocks.map(b=>{
     const section=b.text.trim().replace(/\[(?:자료\s*|출처\s*)?\d+\](?!\()/g, '').replace(/\[[^\]]*\]\([^)]+\)|https?:\/\/\S+|<[^>]+>/g,'').trim();
