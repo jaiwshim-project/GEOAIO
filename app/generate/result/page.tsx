@@ -1088,7 +1088,7 @@ export default function GenerateResultPage() {
     // 자동 요약 생성 (콘텐츠 첫 150자)
     if (result && !blogSummary) {
       const plain = result.content.replace(/[#*>\-|`]/g, '').replace(/\n+/g, ' ').trim();
-      setBlogSummary(plain.slice(0, 150) + (plain.length > 150 ? '...' : ''));
+      setBlogSummary((activeLang === 'ko' && result.summary) || plain.slice(0, 150) + (plain.length > 150 ? '...' : ''));
     }
     // 카테고리: localStorage에 없으면 DB에서 로드
     if (!categoriesLoaded.current && blogCategories.length === 0) {
@@ -1166,7 +1166,7 @@ export default function GenerateResultPage() {
         return {
           title: v.title,
           content: v.content,
-          summary: plain.slice(0, 150) + (plain.length > 150 ? '...' : ''),
+          summary: (activeLang === 'ko' && v.summary) || plain.slice(0, 150) + (plain.length > 150 ? '...' : ''),
           category: selectedBlogCategory,
           tag: blogTag || (v as { toneName?: string }).toneName || '',
           hashtags: v.hashtags || [],
@@ -1356,7 +1356,7 @@ export default function GenerateResultPage() {
         posts.push({
           title,
           content,
-          summary: plain.slice(0, 150) + (plain.length > 150 ? '...' : ''),
+          summary: (lang === 'ko' && v.summary) || plain.slice(0, 150) + (plain.length > 150 ? '...' : ''),
           category,
           tag: blogTag || (v as { toneName?: string }).toneName || '',
           hashtags: v.hashtags || [],

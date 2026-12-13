@@ -23,7 +23,7 @@ export function blogArticleRow(post: ArticleInput) {
     master_id: post.masterId || null,
     author: JSON.stringify({
       tag: post.tag || '',
-      summary: post.summary || '',
+      summary: post.summary || ((!metadata.lang || metadata.lang === 'ko') && typeof metadata.editorialSummary === 'string' ? metadata.editorialSummary : ''),
       targetKeyword: post.targetKeyword || '',
       historyId: post.historyId || '',
       ...(post.userId && { userId: post.userId }),

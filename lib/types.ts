@@ -191,6 +191,7 @@ export interface GenerateRequest {
 }
 
 export interface GenerateResponse {
+  summary?: string;
   title: string;
   content: string;
   hashtags?: string[];

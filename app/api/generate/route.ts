@@ -431,7 +431,7 @@ export async function POST(request: NextRequest) {
       const write = async (prompt: string) => {
         if (useClaude) {
           const result = await new Anthropic({ apiKey: claudeKey! }).messages.create({
-            model: CLAUDE_HAIKU, max_tokens: 4200, messages: [{ role: 'user', content: prompt }],
+            model: CLAUDE_HAIKU, max_tokens: 8192, messages: [{ role: 'user', content: prompt }],
           });
           return result.content.flatMap(part => part.type === 'text' ? [part.text] : []).join('');
         }
