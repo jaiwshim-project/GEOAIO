@@ -1957,9 +1957,14 @@ export default function GeneratePage() {
       if (validResults.length === 0) {
         console.warn('[generate] 모든 톤 부실 응답 — 결과 페이지에서 ⚠️ 처리 위해 redirect 강행');
       }
+      if (monthly) {
+        const failed = runOptions.filter((_,i) => isFailed(results[i]));
+        if (failed.length === runOptions.length) throw new Error(results.find(r => r?.content)?.content || '생성된 초안이 없습니다.');
+        if (failed.length) alert('생성 보류: ' + failed.map(t => t.label).join(', '));
+      }
       const mainResult = {
-        ...(validResults[0] || activeResults[0] || { title: topic.trim(), content: '', hashtags: [], metadata: { wordCount: 0, estimatedReadTime: '', seoTips: [] } }),
-        abVersions: activeResults,
+        ...((monthly ? validResults.find(r => !isFailed(r)) : validResults[0]) || activeResults[0] || { title: topic.trim(), content: '', hashtags: [], metadata: { wordCount: 0, estimatedReadTime: '', seoTips: [] } }),
+        abVersions: monthly ? validResults.filter(r => !isFailed(r)) : activeResults,
       };
       // 생성 즉시 sessionStorage로 전달 → 블로그 게시 시 DB 저장 (generate_results 불필요)
       const resultId = `session_${Date.now()}`;
@@ -3258,8 +3263,17 @@ export default function GeneratePage() {
               </div>
             </div>
 
-            {/* 입력 폼 */}
-            {selectedCategory && (
+            {selectedCategory === 'blog' && /디지털스[마미]일치과/.test((selectedProject?.company_name || selectedProject?.name || businessInfo.companyName || '').replace(/\s/g, '')) ? (
+                      <section className="mb-4 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
+                        <h3 className="font-bold">디지털스마일치과 월간 15편</h3>
+                        <p className="my-2 text-sm">매달 같은 15개 진료 주제를 한 가지 유형으로 작성합니다. 8개월 동안 총 120편입니다.</p>
+                        
+                        <h4 className="mt-4 font-semibold">저장된 진료 주제 15개</h4><ol className="my-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{clinicTopics.map((name,i) => <li key={name} className="rounded-md bg-white p-2">{i+1}. {name}</li>)}</ol><fieldset disabled={isGenerating}><legend className="font-semibold">이번 달 글 유형 선택</legend><div className="my-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+                          {monthlyFormats.map((name,i) => <label key={name} className={planMonth === i+1 ? 'rounded border border-indigo-700 bg-white p-2 font-bold' : 'rounded border bg-white p-2'}><input type="radio" name="clinic-format" checked={planMonth === i+1} onChange={()=>setPlanMonth(i+1)} /> {i+1}개월차 · {name}</label>)}
+                        </div></fieldset>
+                        <button type="button" disabled={isGenerating || autopilotRunning} onClick={() => handleGenerate(true)} className="rounded-lg bg-indigo-700 px-4 py-2 text-white disabled:opacity-50">{isGenerating ? '초안 생성 중 · ' + toneProgress + '/15' : monthlyFormats[planMonth-1] + '으로 15편 생성'}</button>
+                      </section>
+                    ) : selectedCategory && (
               <div className="bg-white rounded-xl shadow-sm border border-sky-200 p-5">
                 <h2 className="text-lg font-semibold text-gray-900 mb-1">콘텐츠 정보 입력</h2>
                 <p className="text-sm text-gray-500 mb-3">
@@ -3339,17 +3353,6 @@ export default function GeneratePage() {
                       <p className="text-xs text-blue-600 mb-2 font-medium">
                         📌 선택됨: <strong>{selectedSubKeyword}</strong> (이것을 기반으로 주제가 추천됩니다)
                       </p>
-                    )}
-                    {selectedCategory === 'blog' && /디지털스[마미]일치과/.test((selectedProject?.company_name || businessInfo.companyName || '').replace(/\s/g, '')) && (
-                      <section className="mb-4 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
-                        <h3 className="font-bold">디지털스마일치과 월간 15편</h3>
-                        <p className="my-2 text-sm">매달 같은 15개 진료 주제를 한 가지 유형으로 작성합니다. 8개월 동안 총 120편입니다.</p>
-                        <label>월차 <select className="rounded border p-2" value={planMonth} onChange={e => setPlanMonth(Number(e.target.value))} disabled={isGenerating}>
-                          {monthlyFormats.map((name, i) => <option key={name} value={i+1}>{i+1}개월차 · {name}</option>)}
-                        </select></label>
-                        <details className="my-3"><summary>확정 진료 주제 15개 보기</summary><ol className="list-decimal pl-6">{clinicTopics.map(name => <li key={name}>{name}</li>)}</ol></details>
-                        <button type="button" disabled={isGenerating || autopilotRunning} onClick={() => handleGenerate(true)} className="rounded-lg bg-indigo-700 px-4 py-2 text-white disabled:opacity-50">{isGenerating ? '생성 중…' : planMonth + '개월차 초안 15편 생성'}</button>
-                      </section>
                     )}
                     <input
                       type="text"
