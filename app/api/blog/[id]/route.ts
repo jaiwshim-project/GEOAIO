@@ -1,3 +1,4 @@
+import { dentalLengthError } from '@/lib/dental-length';
 import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -38,7 +39,7 @@ export async function PATCH(
     // 기존 포스트 조회 (존재 여부 확인)
     const { data: existingPost, error: fetchError } = await supabase
       .from('blog_articles')
-      .select('id')
+      .select('id,category,author')
       .eq('id', id)
       .single();
 
@@ -46,13 +47,19 @@ export async function PATCH(
       return NextResponse.json({ error: '블로그를 찾을 수 없습니다.' }, { status: 404 });
     }
 
+    const destination = category?.trim() || existingPost.category;
+    let tone = '';
+    try { tone = JSON.parse(existingPost.author || '{}').tag || ''; } catch { /* Legacy byline */ }
+    const lengthError = dentalLengthError(destination, tone, title, content);
+    if (lengthError) return NextResponse.json({ error: lengthError }, { status: 422 });
+
     // 포스트 업데이트
     const { data, error } = await supabase
       .from('blog_articles')
       .update({
         title: title.trim(),
         content: content.trim(),
-        category: category?.trim() || '전체',
+        category: destination,
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)

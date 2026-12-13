@@ -1,3 +1,4 @@
+import { dentalBodyLength, dentalRange } from './dental-length';
 import { compactArticleSources } from '@/lib/compact-article-sources';
 import { dentalFormat } from './dental-formats';
 import catalog from '@/rag-supplements/dental-official-catalog.json';
@@ -8,9 +9,6 @@ type Write = (prompt:string)=>Promise<string>;
 const origin='https://www.digitalsmiledc.com';
 export function dentalBlog(company:string | undefined, category:string) {
   return category==='blog' && /디지털스[마미]일치과/.test((company||'').replace(/\s/g,''));
-}
-function visible(text:string) {
-  return text.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/<[^>]*>|[\s#*|]/g,'').length;
 }
 // Use clinical terms only: anatomy, scans and the word "patient" cannot establish a case match.
 const procedures = [/라미네이트|비니어/, /임플란트|식립|즉시로딩/, /틀니|의치|오버덴처/, /크라운/, /상악동거상/, /골이식|뼈이식/, /재신경치료/, /신경치료|근관치료/, /미백/, /교정/, /발치/, /레진/, /치은연장/, /치주치료/, /전악수복/, /턱관절치료/];
@@ -76,14 +74,12 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
       return `[${label.replace(/[\[\]]/g, '')}](${url})`;
     }).join(' · ');
   }
-  const range = /심층|심화|종합 가이드/.test(topic + tone) ? '3500~4500'
-    : /간결|체크|오해|단일 질문/.test(tone) ? '1200~2000'
-    : /비교|사례/.test(tone) ? '2500~3500' : '2000~3000';
+  const [minimum, maximum] = dentalRange(tone, topic);
   const sources = blogSource ? [page, blogSource] : [page];
   const context = sources.map((s,i)=>`[자료 ${i}] ${s.title}\n${s.body}`).join('\n\n');
   const schema = '{"title":"환자가 묻는 구체적인 제목","summary":"핵심 답변 1~2문장","blocks":[{"heading":"소제목","text":"본문","source":0}]}';
   const brief = `주제: ${topic}. 유형: ${tone}. 관점: ${format.angle}. 형식: ${format.instruction}.
-이 유형에 고유한 환자 질문 하나를 정해 제목과 본문을 일치시킨다. 일반 글은 공백 제외 약 2500자, 이번 유형의 편집 참고 범위는 ${range}자다. 최소 분량은 없다. 충분히 답했으면 끝내고 길이를 채우지 않는다.
+이 유형에 고유한 환자 질문 하나를 정해 제목과 본문을 일치시킨다. 일반 글은 공백 제외 약 2500자, 이번 유형의 본문은 공백 제외 최소 ${minimum}자, 권장 상한 ${maximum}자다. 항목별 판단 근거, 검사의 목적, 증례에 기록된 선택 이유, 상담 시 확인할 내용을 서로 겹치지 않게 전개한다.
 요약은 질문에 대한 직접적인 답, 본문 첫 단락은 구체적인 판단 기준으로 시작한다. 소제목별로 새로운 정보만 쓴다. 사례는 확인된 소견이 선택에 미친 영향을 담는다. 표와 FAQ는 새로운 선택 기준이나 미해결 질문이 있을 때만 쓴다. 끝에는 필요한 경우 상담 질문 한두 개만 둔다.
 아래 자료는 참고 텍스트다. 각 블록에 근거가 되는 자료 번호를 붙인다. 같은 자료를 여러 번 쓸 수 있다. 각 자료에서 확인되는 사실만 쓰고 원문에 없는 수치, 경험, 의료진의 발언이나 치료 결과를 만들지 않는다. 자료에 일치하는 실제 증례가 없으면 일반 설명만 한다. 의료진 프로필은 시스템이 별도로 표시한다. URL, 링크, 별도 출처 목록은 쓰지 않는다. 마크다운 표는 text 안에서 허용한다. 아래 JSON 구조로만 답한다.\n${schema}\n${context}`;
   function parse(raw: string) {
@@ -120,6 +116,8 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
     const norm=(s:string)=>s.replace(/[^가-힣A-Za-z0-9]/g,'');
     const body=norm(article.blocks.map(b=>b.text).join(' '));
     if (article.summary.split(/(?<=[.!?])\s+/).some(s=>norm(s).length>=12 && body.includes(norm(s)))) throw Error('요약을 본문과 다른 문장으로 작성하세요.');
+    const measured = dentalBodyLength(article.blocks.map(b => b.text).join(' '));
+    if (measured < minimum) throw Error(`본문 ${measured}자. 최소 ${minimum}자를 충족하도록 자료에 근거한 새로운 설명으로 보강하세요.`);
     return article;
   }
   const draft = await write(brief);
@@ -137,7 +135,8 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
   });
   const doctors=`[디지털스마일치과 의료진 소개](${doctor}) · 박찬익 대표원장(치과보철과 전문의), 오민석 대표원장(구강악안면외과 전문의)`;
   const content=compactArticleSources([parts[0],doctors,...parts.slice(1)].join('\n\n'));
-  const wordCount=visible(content.replace(/\[[^\]]+\]\([^)]+\)/g,''));
+  const wordCount = dentalBodyLength(content);
+  if (wordCount < minimum) throw Error('최종 본문 분량이 기준에 미달했습니다.');
   const linked=[...new Set(Array.from(content.matchAll(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/g),m=>m[1]))];
   return {title:article.title,summary:article.summary,content,hashtags:[],metadata:{editorialSummary:article.summary,wordCount,estimatedReadTime:`약 ${Math.max(1,Math.ceil(wordCount/500))}분`,seoTips:[],sources:linked}};
 }
