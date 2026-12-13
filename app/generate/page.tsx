@@ -1684,7 +1684,7 @@ export default function GeneratePage() {
                 contact_phone: activeProjectInfo?.contact_phone || undefined,
                 forbidden_words: activeProjectInfo?.forbidden_words || undefined,
                 // ⭐ Phase 3: 기존 RAG + 자동 보강 4편 모두 전달 (총 7개까지, 글당 2200자)
-                projectFiles: projectFiles.slice(0, 7).map(f => ({
+                projectFiles: (monthly ? [...projectFiles].reverse() : projectFiles).slice(0, 7).map(f => ({
                   file_name: f.file_name,
                   content: f.content.slice(0, 2200),
                 })),
@@ -1879,7 +1879,7 @@ export default function GeneratePage() {
                 contact_phone: activeProjectInfo?.contact_phone || undefined,
                 forbidden_words: activeProjectInfo?.forbidden_words || undefined,
                 // ⭐ Phase 3: 기존 RAG + 자동 보강 4편 모두 전달 (총 7개까지, 글당 2200자)
-                projectFiles: projectFiles.slice(0, 7).map(f => ({
+                projectFiles: (monthly ? [...projectFiles].reverse() : projectFiles).slice(0, 7).map(f => ({
                   file_name: f.file_name,
                   content: f.content.slice(0, 2200),
                 })),

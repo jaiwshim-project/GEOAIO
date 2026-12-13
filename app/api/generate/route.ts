@@ -440,7 +440,7 @@ export async function POST(request: NextRequest) {
         });
         return result.text || '';
       };
-      return withCors(NextResponse.json(await writeDentalBlog(body.topic, body.tone || '', write)));
+      return withCors(NextResponse.json(await writeDentalBlog(body.topic, body.tone || '', write, (body as typeof body & {projectFiles?: {file_name:string;content:string}[]}).projectFiles)));
     }
     const categoryLabel = CATEGORY_LABELS[body.category] || body.category;
     const toneDesc = body.tone || '전문적이고 신뢰감 있는';
