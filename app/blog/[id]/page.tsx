@@ -210,7 +210,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ id: s
     timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(new Date(date));
   const rawByline = post.author?.trim();
-  const authorName = [meta.authorName, meta.metadata?.authorName, meta.writerName,
+  const directors: string[] = post.category === "디지털스마일치과" ? ["박찬익 대표원장", "오민석 대표원장"] : (Array.isArray(meta.directors) ? meta.directors.filter((n: unknown) => typeof n === "string" && n.trim()) : []);
+  const authorName = directors.join(" · ") || [meta.authorName, meta.metadata?.authorName, meta.writerName,
     rawByline && !/^[{["]/.test(rawByline) ? rawByline : null]
     .find((value): value is string => typeof value === 'string' && !!value.trim());
 
@@ -282,7 +283,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ id: s
     description: summary || post.content.replace(/[#*>\-|`\n]/g, ' ').trim().slice(0, 160),
     datePublished: post.created_at,
     dateModified: post.updated_at,
-    ...(authorName ? { author: { '@type': 'Person', name: authorName } } : {}),
+    ...(authorName ? { author: (directors.length ? directors : [authorName]).map(name => ({ '@type': 'Person', name })) } : {}),
     publisher: {
       '@type': 'Organization',
       name: 'GEO-AIO',
