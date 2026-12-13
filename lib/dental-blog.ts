@@ -1,3 +1,4 @@
+import { compactArticleSources } from '@/lib/compact-article-sources';
 import { dentalFormat } from './dental-formats';
 import catalog from '@/rag-supplements/dental-official-catalog.json';
 import {discover, readSource} from './dental-official-sources.mjs';
@@ -135,7 +136,7 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
     }).join('\n\n');
   });
   const doctors=`[디지털스마일치과 의료진 소개](${doctor}) · 박찬익 대표원장(치과보철과 전문의), 오민석 대표원장(구강악안면외과 전문의)`;
-  const content=[parts[0],doctors,...parts.slice(1)].join('\n\n');
+  const content=compactArticleSources([parts[0],doctors,...parts.slice(1)].join('\n\n'));
   const wordCount=visible(content.replace(/\[[^\]]+\]\([^)]+\)/g,''));
   const linked=[...new Set(Array.from(content.matchAll(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/g),m=>m[1]))];
   return {title:article.title,summary:article.summary,content,hashtags:[],metadata:{editorialSummary:article.summary,wordCount,estimatedReadTime:`약 ${Math.max(1,Math.ceil(wordCount/500))}분`,seoTips:[],sources:linked}};

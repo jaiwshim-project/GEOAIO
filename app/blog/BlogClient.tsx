@@ -1,5 +1,6 @@
 'use client';
 
+import { compactArticleSources } from '@/lib/compact-article-sources';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
@@ -590,7 +591,7 @@ export default function BlogClient({ initialPosts, initialCategories, categoryGr
                 <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-5" style={{ fontFamily: 'ui-serif, Georgia, serif' }}>{selectedPost.title}</h1>
                 <div
                   className="prose prose-sm max-w-none text-gray-800 leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: markdownToHtml(selectedPost.content) }}
+                  dangerouslySetInnerHTML={{ __html: markdownToHtml(compactArticleSources(selectedPost.content)) }}
                 />
                 {selectedPost.hashtags && selectedPost.hashtags.length > 0 && (
                   <div className="mt-6 pt-4 border-t border-gray-100 flex flex-wrap gap-2">

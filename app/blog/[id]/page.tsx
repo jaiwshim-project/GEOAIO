@@ -1,3 +1,4 @@
+import { compactArticleSources } from '@/lib/compact-article-sources';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -332,7 +333,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ id: s
   // 모든 스키마를 배열로 묶음 (구글이 권장하는 방식)
   const jsonLd = [articleSchema, breadcrumbSchema, faqSchema, howtoSchema].filter(Boolean);
 
-  const contentHtml = markdownToHtml(post.content);
+  const contentHtml = markdownToHtml(compactArticleSources(post.content));
 
   return (
     <div className="min-h-screen bg-gray-50">
