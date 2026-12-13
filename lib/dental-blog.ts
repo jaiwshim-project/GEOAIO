@@ -34,7 +34,10 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write, up
   const [live, titles] = await Promise.all([discover(), publishedDentalTitles()]);
   live.forEach(add);
   const score=(s:{title:string})=>words.reduce((n,w)=>n+(s.title.includes(w)?w.length:0),0);
-  const ranked=[...unique.values()].filter(x=>score(x)>0).sort((a,b)=>score(b)-score(a));
+  // The clinic lists clear aligners under its broader orthodontics treatment page.
+  const sourceScore = (item:{title:string;url:string}) => score(item) ||
+    (topic.includes('투명교정') && !item.url.includes('bmode=view') && compactText(item.title)==='치아교정' ? 1 : 0);
+  const ranked=[...unique.values()].filter(x=>sourceScore(x)>0).sort((a,b)=>sourceScore(b)-sourceScore(a));
   const previous = titles.filter(title => score({title}) > 0).slice(0,40);
   const recentFiles = uploads.filter(f => typeof f.file_name === 'string' && typeof f.content === 'string' && words.some(w => (f.file_name+' '+f.content).includes(w))).slice(0,4);
   const liveIds = new Set(live.map(item => item.url));
