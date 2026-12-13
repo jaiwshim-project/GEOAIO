@@ -34,7 +34,7 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
   const score=(s:{title:string})=>words.reduce((n,w)=>n+(s.title.includes(w)?w.length:0),0);
   const ranked=[...unique.values()].filter(x=>score(x)>0).sort((a,b)=>score(b)-score(a));
   const pick=async(blog:boolean)=>{
-    for(const item of ranked.filter(x=>x.url.includes('bmode=view')===blog && (!blog || !isCase(x.title) || procedureMatch(x.title,topic))).slice(0,4)){
+    for(const item of ranked.filter(x=>x.url.includes('bmode=view')===blog && (!blog || tone !== '사례 해설형' || isCase(x.title)) && (!blog || !isCase(x.title) || procedureMatch(x.title,topic))).slice(0,4)){
       try { return await readSource(item) as Source; } catch {
         const saved=catalog.find(x=>x.url===item.url);
         if(saved)return saved;
@@ -44,6 +44,7 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
   };
   const [page,blogSource]=await Promise.all([pick(false),pick(true)]);
   if(!page) throw Error('관련 진료 안내를 확인할 수 없습니다.');
+  if (tone === '사례 해설형' && !blogSource) throw Error('이 주제와 일치하는 공식 증례를 확인해야 사례 해설을 작성할 수 있습니다.');
   const treatmentPage: Source = page;
 
   const candidates = [...unique.values()].map(item => {

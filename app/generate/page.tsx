@@ -1,5 +1,6 @@
 'use client';
 
+import { clinicTopics, monthlyFormats } from '@/lib/dental-monthly';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -1496,8 +1497,16 @@ export default function GeneratePage() {
     finally { setCepLoading('idle'); }
   };
 
-  const handleGenerate = async () => {
-    if (!selectedCategory || !topic.trim()) return;
+  const [planMonth, setPlanMonth] = useState(1);
+  const handleGenerate = async (monthly = false) => {
+    if (!selectedCategory || (!monthly && !topic.trim())) return;
+    const format = monthlyFormats[planMonth - 1];
+    const runLabel = monthly ? planMonth + '개월차 · ' + format : '15가지 톤';
+    const runOptions = monthly ? clinicTopics.map((name, i) => ({
+      ...toneOptions[i], label: name + ' · ' + format, value: format,
+      seriesRole: 'spoke' as const, intent: name, angle: format, exclude: '',
+    })) : toneOptions;
+    const requestTopic = (option: typeof runOptions[number]) => monthly ? option.intent : topic.trim();
 
     // 주의: '사용함' 마킹은 클릭 시점이 아니라 결과 페이지로 navigate 직전에 수행 (실패한 시도가 빨간 줄로 보이는 버그 방지)
 
@@ -1630,12 +1639,12 @@ export default function GeneratePage() {
         category: selectedCategory,
         tone_count: 10,
       });
-      const AGENT_BATCH = 15; // 전부 병렬 (Pillar 1 + Spoke 14). Claude Haiku 동시 처리. 429 시 톤별 재시도 1회.
+      const AGENT_BATCH = monthly ? 3 : 15; // 전부 병렬 (Pillar 1 + Spoke 14). Claude Haiku 동시 처리. 429 시 톤별 재시도 1회.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const results: any[] = new Array(toneOptions.length).fill(null);
+      const results: any[] = new Array(runOptions.length).fill(null);
 
       const generateTone = async (
-        t: typeof toneOptions[0],
+        t: typeof runOptions[0],
         idx: number,
         ctx?: { pillarCatalog?: string[] }
       ) => {
@@ -1653,8 +1662,8 @@ export default function GeneratePage() {
               signal: ctrl.signal,
               body: JSON.stringify({
                 category: selectedCategory,
-                topic: topic.trim(),
-                targetKeyword: targetKeyword.trim() || undefined,
+                topic: requestTopic(t),
+                targetKeyword: monthly ? requestTopic(t) : targetKeyword.trim() || undefined,
                 subKeyword: selectedSubKeyword || undefined,
                 tone: t.value,
                 additionalNotes: notes,
@@ -1742,7 +1751,7 @@ export default function GeneratePage() {
 
       // ⭐ Phase b: 활성 그룹(core/extended) 안에서만 Pillar 인덱스 찾기
       // core 그룹은 Pillar 포함, extended 그룹은 Pillar 없음 (1차 Pillar 재사용 — 향후 활성 시)
-      const pillarIdx = activeGroupIndices.find(i => toneOptions[i].seriesRole === 'pillar') ?? -1;
+      const pillarIdx = activeGroupIndices.find(i => runOptions[i].seriesRole === 'pillar') ?? -1;
 
       let pillarCatalog: string[] | undefined;
       let usePillarFirst = pillarIdx >= 0;
@@ -1750,7 +1759,7 @@ export default function GeneratePage() {
       if (usePillarFirst) {
         console.log('[generate] Pillar-First: 1편 단독 생성 시작');
         try {
-          const pillarResult = await generateTone(toneOptions[pillarIdx], pillarIdx);
+          const pillarResult = await generateTone(runOptions[pillarIdx], pillarIdx);
           results[pillarIdx] = pillarResult;
           setToneProgress(1);
 
@@ -1775,7 +1784,7 @@ export default function GeneratePage() {
       // 어떤 배치가 통째로 실패해도 루프는 계속 — 성공한 톤만 모아 결과 페이지로 이동.
       for (let k = 0; k < spokeIdxs.length; k += AGENT_BATCH) {
         const groupIdxs = spokeIdxs.slice(k, k + AGENT_BATCH);
-        const agentGroup = groupIdxs.map(i => toneOptions[i]);
+        const agentGroup = groupIdxs.map(i => runOptions[i]);
         try {
           const agentResults = await Promise.all(
             agentGroup.map((t, j) => generateTone(t, groupIdxs[j], { pillarCatalog }))
@@ -1810,7 +1819,7 @@ export default function GeneratePage() {
           console.warn(`[generate] Spoke 1차 실패 ${failed1.length}개 — 카탈로그 빼고 Gemini로 재시도`);
           for (let k = 0; k < failed1.length; k += AGENT_BATCH) {
             const groupIdxs = failed1.slice(k, k + AGENT_BATCH);
-            const agentGroup = groupIdxs.map(i => toneOptions[i]);
+            const agentGroup = groupIdxs.map(i => runOptions[i]);
             try {
               // ctx에 pillarCatalog를 넘기지 않음 → seriesPillarCatalog 미주입
               const retryResults = await Promise.all(
@@ -1837,7 +1846,7 @@ export default function GeneratePage() {
       if (failedIdxs.length > 0) {
         console.log(`[generate] Gemini 실패 ${failedIdxs.length}개 → Claude 폴백 시작`);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const fetchClaudeOnce = async (t: typeof toneOptions[0]): Promise<any> => {
+        const fetchClaudeOnce = async (t: typeof runOptions[0]): Promise<any> => {
           const ctrl = new AbortController();
           const timer = setTimeout(() => ctrl.abort(), selectedCategory === 'blog' && /디지털스[마미]일치과/.test((activeProjectInfo?.company_name || '').replace(/\s/g, '')) ? 300000 : 90000); // Claude는 좀 더 여유
           try {
@@ -1848,8 +1857,8 @@ export default function GeneratePage() {
               body: JSON.stringify({
                 provider: 'claude',
                 category: selectedCategory,
-                topic: topic.trim(),
-                targetKeyword: targetKeyword.trim() || undefined,
+                topic: requestTopic(t),
+                targetKeyword: monthly ? requestTopic(t) : targetKeyword.trim() || undefined,
                 subKeyword: selectedSubKeyword || undefined,
                 tone: t.value,
                 additionalNotes: notes,
@@ -1900,10 +1909,10 @@ export default function GeneratePage() {
           }
         };
 
-        const CLAUDE_BATCH = 15; // 전부 병렬 (Claude 단일 운영 전환에 맞춰 통일)
+        const CLAUDE_BATCH = monthly ? 3 : 15; // 전부 병렬 (Claude 단일 운영 전환에 맞춰 통일)
         for (let k = 0; k < failedIdxs.length; k += CLAUDE_BATCH) {
           const groupIdxs = failedIdxs.slice(k, k + CLAUDE_BATCH);
-          const groupTones = groupIdxs.map(i => toneOptions[i]);
+          const groupTones = groupIdxs.map(i => runOptions[i]);
           try {
             const claudeResults = await Promise.all(groupTones.map(t => fetchClaudeOnce(t)));
             claudeResults.forEach((r, j) => {
@@ -1936,10 +1945,10 @@ export default function GeneratePage() {
         await saveHistoryItem({
           id: historyId, type: 'generation',
           title: results[0]?.title || topic.trim(),
-          summary: `15가지 톤 버전 | ${topic.trim()}`,
+          summary: runLabel,
           date: dateStr, category: selectedCategory || undefined,
           targetKeyword: targetKeyword.trim() || undefined,
-          generateResult: results[0], topic: topic.trim(), tone: '15가지 톤', revisions: [],
+          generateResult: results[0], topic: monthly ? runLabel : topic.trim(), tone: runLabel, revisions: [],
         });
       } catch { /* 히스토리 저장 실패는 무시하고 계속 진행 */ }
       // ⭐ Phase b: 활성 그룹 결과만 추출 (비활성 그룹의 null 슬롯 제외)
@@ -1957,9 +1966,9 @@ export default function GeneratePage() {
       sessionStorage.setItem(`gr_${resultId}`, JSON.stringify({
         result: mainResult,
         category: selectedCategory,
-        topic: topic.trim(),
+        topic: monthly ? runLabel : topic.trim(),
         targetKeyword: targetKeyword.trim(),
-        tone: '15가지 톤',
+        tone: runLabel,
         historyId,
         project_id: selectedProject?.id,
         // Pillar 카탈로그 — 결과 페이지에서 이어쓰기·재구성 시 angle 유지용
@@ -3330,6 +3339,17 @@ export default function GeneratePage() {
                       <p className="text-xs text-blue-600 mb-2 font-medium">
                         📌 선택됨: <strong>{selectedSubKeyword}</strong> (이것을 기반으로 주제가 추천됩니다)
                       </p>
+                    )}
+                    {selectedCategory === 'blog' && /디지털스[마미]일치과/.test((selectedProject?.company_name || businessInfo.companyName || '').replace(/\s/g, '')) && (
+                      <section className="mb-4 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
+                        <h3 className="font-bold">디지털스마일치과 월간 15편</h3>
+                        <p className="my-2 text-sm">매달 같은 15개 진료 주제를 한 가지 유형으로 작성합니다. 8개월 동안 총 120편입니다.</p>
+                        <label>월차 <select className="rounded border p-2" value={planMonth} onChange={e => setPlanMonth(Number(e.target.value))} disabled={isGenerating}>
+                          {monthlyFormats.map((name, i) => <option key={name} value={i+1}>{i+1}개월차 · {name}</option>)}
+                        </select></label>
+                        <details className="my-3"><summary>확정 진료 주제 15개 보기</summary><ol className="list-decimal pl-6">{clinicTopics.map(name => <li key={name}>{name}</li>)}</ol></details>
+                        <button type="button" disabled={isGenerating || autopilotRunning} onClick={() => handleGenerate(true)} className="rounded-lg bg-indigo-700 px-4 py-2 text-white disabled:opacity-50">{isGenerating ? '생성 중…' : planMonth + '개월차 초안 15편 생성'}</button>
+                      </section>
                     )}
                     <input
                       type="text"
