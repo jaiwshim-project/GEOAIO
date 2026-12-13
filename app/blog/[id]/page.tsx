@@ -206,10 +206,13 @@ export default async function BlogPostPage({ params }: { params: Promise<{ id: s
   const targetKeyword = (meta.targetKeyword as string) || '';
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.geo-aio.com';
 
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  };
+  const formatDate = (date: string) => new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date(date));
+  const rawByline = post.author?.trim();
+  const authorName = [meta.authorName, meta.metadata?.authorName, meta.writerName,
+    rawByline && !/^[{["]/.test(rawByline) ? rawByline : null]
+    .find((value): value is string => typeof value === 'string' && !!value.trim());
 
   // ⭐ AI 검색 인용률을 높이기 위한 풍부한 JSON-LD 구조화 데이터
 
@@ -279,11 +282,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ id: s
     description: summary || post.content.replace(/[#*>\-|`\n]/g, ' ').trim().slice(0, 160),
     datePublished: post.created_at,
     dateModified: post.updated_at,
-    author: {
-      '@type': 'Organization',
-      name: 'GEO-AIO',
-      url: siteUrl,
-    },
+    ...(authorName ? { author: { '@type': 'Person', name: authorName } } : {}),
     publisher: {
       '@type': 'Organization',
       name: 'GEO-AIO',
@@ -378,9 +377,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ id: s
                   {tag}
                 </span>
               )}
-              <time className="text-xs text-gray-700 font-medium" dateTime={post.created_at}>
-                {formatDate(post.created_at)}
-              </time>
+
               {targetKeyword && (
                 <span className="text-xs text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded-full">
                   {targetKeyword}
@@ -392,6 +389,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ id: s
             <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-4 leading-tight">
               {post.title}
             </h1>
+
+            <dl aria-label="게시글 정보" className="mb-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-800">
+              <div className="flex gap-2"><dt className="font-semibold">페이지 종류</dt><dd>블로그 글{tag ? ' · ' + tag : ''}</dd></div>
+              <div className="flex gap-2"><dt className="font-semibold">게시일</dt><dd><time dateTime={post.created_at}>{formatDate(post.created_at)}</time></dd></div>
+              <div className="flex gap-2"><dt className="font-semibold">작성자</dt><dd>{authorName || '미기재'}</dd></div>
+            </dl>
 
             {/* 공유 버튼 — Facebook · LinkedIn · 카카오톡 · 본문복사 */}
             <div className="mb-4">
