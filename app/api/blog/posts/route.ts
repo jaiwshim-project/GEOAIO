@@ -1,3 +1,4 @@
+import { dentalFaqError } from '@/lib/dental-faq';
 import { dentalLengthError } from '@/lib/dental-length';
 import { blogArticleRow } from '@/lib/blog-article-row';
 import { NextRequest, NextResponse } from 'next/server';
@@ -173,7 +174,7 @@ export async function POST(request: NextRequest) {
     }
 
     for (const item of items) {
-      const error = dentalLengthError(String(item.category), String(item.tag || ''), String(item.title || ''), String(item.content || ''));
+      const error = dentalFaqError(String(item.category), String(item.content || '')) || dentalLengthError(String(item.category), String(item.tag || ''), String(item.title || ''), String(item.content || ''));
       if (error) return NextResponse.json({ error }, { status: 422 });
     }
     const rows = items.map(item => blogArticleRow({ ...item, title: item.title as string, content: item.content as string, category: (item.category as string).trim() }));

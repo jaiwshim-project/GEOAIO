@@ -1,3 +1,4 @@
+import { dentalFaqError } from '@/lib/dental-faq';
 import { dentalLengthError } from '@/lib/dental-length';
 import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
@@ -50,7 +51,7 @@ export async function PATCH(
     const destination = category?.trim() || existingPost.category;
     let tone = '';
     try { tone = JSON.parse(existingPost.author || '{}').tag || ''; } catch { /* Legacy byline */ }
-    const lengthError = dentalLengthError(destination, tone, title, content);
+    const lengthError = dentalFaqError(destination, content) || dentalLengthError(destination, tone, title, content);
     if (lengthError) return NextResponse.json({ error: lengthError }, { status: 422 });
 
     // 포스트 업데이트
