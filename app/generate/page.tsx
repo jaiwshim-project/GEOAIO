@@ -1504,9 +1504,9 @@ export default function GeneratePage() {
     const runLabel = monthly ? planMonth + '개월차 · ' + format : '15가지 톤';
     const runOptions = monthly ? clinicTopics.map((name, i) => ({
       ...toneOptions[i], label: name + ' · ' + format, value: format,
-      seriesRole: 'spoke' as const, intent: name, angle: format, exclude: '',
+      seriesRole: 'spoke' as const, angle: format, exclude: [], monthlyTopic: name,
     })) : toneOptions;
-    const requestTopic = (option: typeof runOptions[number]) => monthly ? option.intent : topic.trim();
+    const requestTopic = (option: typeof runOptions[number]) => 'monthlyTopic' in option ? String(option.monthlyTopic) : topic.trim();
 
     // 주의: '사용함' 마킹은 클릭 시점이 아니라 결과 페이지로 navigate 직전에 수행 (실패한 시도가 빨간 줄로 보이는 버그 방지)
 
@@ -1675,7 +1675,7 @@ export default function GeneratePage() {
                 seriesAngle: t.angle,
                 seriesExclude: t.exclude,
                 seriesPillarCatalog: ctx?.pillarCatalog,
-                company_name: activeProjectInfo?.company_name || undefined,
+                company_name: monthly ? "디지털스마일치과" : activeProjectInfo?.company_name || undefined,
                 representative_name: activeProjectInfo?.representative_name || undefined,
                 region: activeProjectInfo?.region || undefined,
                 homepage_url: activeProjectInfo?.homepage_url || undefined,
@@ -1870,7 +1870,7 @@ export default function GeneratePage() {
                 seriesAngle: t.angle,
                 seriesExclude: t.exclude,
                 seriesPillarCatalog: pillarCatalog,
-                company_name: activeProjectInfo?.company_name || undefined,
+                company_name: monthly ? "디지털스마일치과" : activeProjectInfo?.company_name || undefined,
                 representative_name: activeProjectInfo?.representative_name || undefined,
                 region: activeProjectInfo?.region || undefined,
                 homepage_url: activeProjectInfo?.homepage_url || undefined,
