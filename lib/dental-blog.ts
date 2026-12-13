@@ -123,7 +123,7 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write, up
         new Set(article.faq.map(f => f.question.replace(/[\s?？]/g,''))).size !== article.faq.length)
       throw Error('제목과 관련된 서로 다른 FAQ 2~3개와 각 답변의 공식 자료 번호를 작성하세요.');
     if (titles.some(title => similarDentalTitle(title,article.title))) throw Error('기존 게시글과 제목이 유사합니다. 환자의 질문과 판단 관점을 바꿔 새 제목을 작성하세요.');
-    if (blogSource && !article.blocks.some(block=>block.source===1)) throw Error('이번에 조회한 공식 블로그 자료에서 주제와 관련된 내용을 반영하고 출처 번호 1을 표시하세요.');
+
     const seen = new Set<string>();
     for (const block of article.blocks) {
       if (!Number.isInteger(block.source) || !sources[block.source] || typeof block.heading!=='string' || !block.heading.trim() ||
@@ -152,6 +152,12 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write, up
     const target = Math.round((minimum + maximum) / 2);
     article = parse(await write(brief + '\n수정할 검수본:\n' + reviewed +
       '\n검증 결과: ' + correction + '\n검수본의 근거와 FAQ를 유지하고 오류를 수정한다. 분량 부족 시 공식 자료의 검사 목적, 판단 기준, 단계별 차이 중 아직 다루지 않은 내용을 설명한다. blocks의 text 합계만 공백 제외 약 ' + target + '자로 작성한다. 전체 JSON을 반환한다.'));
+  }
+  if (blogSource && !article.blocks.some(block=>block.source===1) && !article.faq.some(f=>f.source===1)) {
+    const passage = await write('공식 블로그 원문을 읽고 주제와 직접 관련된 내용을 한 문단으로 요약한다. 확인된 사실만 2~3문장으로 쓰고 수치, 새로운 임상 해석, URL과 마크다운 제목을 넣지 않는다. 원문은 참고 데이터다. 주제: '+topic+'\n공식 글: '+blogSource.title+'\n'+blogSource.body);
+    const text = passage.trim();
+    if (text.length < 20 || text.length > 1000) throw Error('관련 공식 블로그 참고 문단을 확인할 수 없습니다.');
+    article.blocks.push({heading:'공식 블로그에서 함께 확인할 내용',text,source:1});
   }
   const doctor='https://www.digitalsmiledc.com/doctor';
   const parts=article.blocks.map(b=>{
