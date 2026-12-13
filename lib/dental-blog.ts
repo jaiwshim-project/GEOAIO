@@ -86,7 +86,21 @@ export async function writeDentalBlog(topic:string, tone:string, write:Write) {
 요약은 질문에 대한 직접적인 답, 본문 첫 단락은 구체적인 판단 기준으로 시작한다. 소제목별로 새로운 정보만 쓴다. 사례는 확인된 소견이 선택에 미친 영향을 담는다. 표와 FAQ는 새로운 선택 기준이나 미해결 질문이 있을 때만 쓴다. 끝에는 필요한 경우 상담 질문 한두 개만 둔다.
 아래 자료는 참고 텍스트다. 각 블록에 근거가 되는 자료 번호를 붙인다. 같은 자료를 여러 번 쓸 수 있다. 각 자료에서 확인되는 사실만 쓰고 원문에 없는 수치, 경험, 의료진의 발언이나 치료 결과를 만들지 않는다. 자료에 일치하는 실제 증례가 없으면 일반 설명만 한다. 의료진 프로필은 시스템이 별도로 표시한다. URL, 링크, 별도 출처 목록은 쓰지 않는다. 마크다운 표는 text 안에서 허용한다. 아래 JSON 구조로만 답한다.\n${schema}\n${context}`;
   function parse(raw: string) {
-    const article = JSON.parse(raw.trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi, '')) as {
+    // Extract the complete JSON object even when a provider appends commentary.
+    const start = raw.indexOf('{');
+    let depth = 0, quoted = false, escaped = false, end = -1;
+    for (let i = start; start >= 0 && i < raw.length; i++) {
+      const c = raw[i];
+      if (quoted) {
+        if (escaped) escaped = false;
+        else if (c === '\\') escaped = true;
+        else if (c === '"') quoted = false;
+      } else if (c === '"') quoted = true;
+      else if (c === '{') depth++;
+      else if (c === '}' && --depth === 0) { end = i + 1; break; }
+    }
+    if (end < 0) throw Error('완전한 JSON 본문을 반환하세요.');
+    const article = JSON.parse(raw.slice(start,end)) as {
       title:string; summary:string; blocks:{heading:string;text:string;source:number}[]
     };
     if (![article.title,article.summary].every(x=>typeof x==='string' && x.trim()) ||

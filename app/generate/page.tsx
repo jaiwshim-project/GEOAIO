@@ -1645,7 +1645,7 @@ export default function GeneratePage() {
           // 120초 타임아웃 — Claude Haiku는 RAG 컨텍스트 무거울 때 50~80초까지 걸림.
           // (이전 60초는 Gemini Flash 기준이었음. 2026-05-02 Claude 단일 운영 전환)
           const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 120000);
+          const timer = setTimeout(() => ctrl.abort(), selectedCategory === 'blog' && /디지털스[마미]일치과/.test((activeProjectInfo?.company_name || '').replace(/\s/g, '')) ? 300000 : 120000);
           try {
             const res = await fetch('/api/generate', {
               method: 'POST',
@@ -1839,7 +1839,7 @@ export default function GeneratePage() {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const fetchClaudeOnce = async (t: typeof toneOptions[0]): Promise<any> => {
           const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 90000); // Claude는 좀 더 여유
+          const timer = setTimeout(() => ctrl.abort(), selectedCategory === 'blog' && /디지털스[마미]일치과/.test((activeProjectInfo?.company_name || '').replace(/\s/g, '')) ? 300000 : 90000); // Claude는 좀 더 여유
           try {
             const res = await fetch('/api/generate', {
               method: 'POST',
